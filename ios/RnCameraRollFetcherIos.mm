@@ -45,9 +45,11 @@ RCT_EXPORT_MODULE()
   
   [[NSFileManager defaultManager] removeItemAtURL:tmpURL error:nil];
   
+  PHAssetResourceRequestOptions *resourceOptions = [[PHAssetResourceRequestOptions alloc] init];
+  resourceOptions.networkAccessAllowed = YES;
   [[PHAssetResourceManager defaultManager] writeDataForAssetResource:resource
                                                               toFile:tmpURL
-                                                             options:nil
+                                                             options:resourceOptions
                                                    completionHandler:^(NSError * _Nullable error) {
       if (error) {
           reject(@"ERR_PHOTO", error.localizedDescription, error);
