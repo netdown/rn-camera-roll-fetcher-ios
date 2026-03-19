@@ -5,6 +5,32 @@
 @implementation RnCameraRollFetcherIos
 RCT_EXPORT_MODULE()
 
+NSString *PHAssetErrorCode(NSError *error) {
+  if (!error) {
+    return @"ERR_UNKNOWN";
+  }
+  
+  if ([error.domain isEqualToString:PHPhotosErrorDomain]) {
+    switch (error.code) {
+      case 3072: // PHPhotosErrorNotFound
+        return @"ERR_RESOURCE_NOT_FOUND";
+      case 3300: // PHPhotosErrorCannotWriteToFile
+        return @"ERR_DESTINATION_INVALID";
+      case 3075: // PHPhotosErrorFileSystemFailure
+        return @"ERR_FILE_SYSTEM";
+      case 3164: // PHPhotosErrorNetworkAccessRequired
+        return @"ERR_NETWORK_REQUIRED";
+      case 3073: // PHPhotosErrorUserCancelled
+        return @"ERR_OPERATION_CANCELLED";
+      default:
+        return [NSString stringWithFormat:@"ERR_PHOTOS_%ld", (long)error.code];
+    }
+  }
+  
+  // For other domains, fallback to numeric code
+  return [NSString stringWithFormat:@"ERR_%ld", (long)error.code];
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {
@@ -19,7 +45,7 @@ RCT_EXPORT_MODULE()
   PHAsset *asset = [results firstObject];
   
   if (!asset) {
-      resolve(nil);
+      reject(@"ERR_RESOURCE_NOT_FOUND", @"The provided local identifier does not exist.", nil);
       return;
   }
   
@@ -50,11 +76,13 @@ RCT_EXPORT_MODULE()
                                                              options:nil
                                                    completionHandler:^(NSError * _Nullable error) {
       if (error) {
-          reject(@"ERR_PHOTO", error.localizedDescription, error);
+          NSString *code = PHAssetErrorCode(error);
+          reject(code, error.localizedDescription ?: @"Unknown error", error);
       } else {
           resolve(tmpURL.absoluteString);
       }
   }];
 }
+
 
 @end
